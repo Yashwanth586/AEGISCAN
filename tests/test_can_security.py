@@ -1,56 +1,37 @@
-# AegisCAN Week 8 - CAN Security Tests
+
+# AEGISCAN Week 8 - CAN Security Tests
 #
-# Purpose:
-# Validate the CAN cybersecurity detection system.
-#
-# Tests:
-# 1. Security dataset exists
-# 2. Detection results contain expected columns
-# 3. Normal traffic is correctly detected
-# 4. Spoofing is detected
-# 5. Replay is detected
-# 6. Flooding is detected
-# 7. Unauthorized messages are detected
-# 8. All 20 anomalous messages are detected
+# Validates the Week 8 security detector against the
+# updated 272-message simulation dataset.
 
 from pathlib import Path
-import pandas as pd
 
 from src.can_security_detection import CANSecurityDetector
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-DATA_FILE = (
-    PROJECT_ROOT
-    / "data"
-    / "security_dataset.csv"
-)
+DATA_FILE = PROJECT_ROOT / "data" / "security_dataset.csv"
+RESULTS_FILE = PROJECT_ROOT / "data" / "security_detection_results.csv"
 
-RESULTS_FILE = (
-    PROJECT_ROOT
-    / "data"
-    / "security_detection_results.csv"
-)
+
+def get_results():
+    detector = CANSecurityDetector()
+    return detector.analyze()
 
 
 def test_security_dataset_exists():
-    """Verify that the Week 8 security dataset exists."""
-
     assert DATA_FILE.exists()
 
 
 def test_detection_results_exist():
-    """Verify that security detection results exist."""
-
+    results = get_results()
     assert RESULTS_FILE.exists()
+    assert not results.empty
 
 
 def test_detection_result_columns():
-    """Verify the required detection result columns."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     expected_columns = {
         "timestamp",
@@ -65,23 +46,17 @@ def test_detection_result_columns():
 
 
 def test_normal_traffic_detection():
-    """Verify that all normal traffic is classified correctly."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     normal_count = (
         results["detected_attack"] == "NONE"
     ).sum()
 
-    assert normal_count == 40
+    assert normal_count == 252
 
 
 def test_spoofing_detection():
-    """Verify that all spoofing messages are detected."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     spoofing_count = (
         results["detected_attack"] == "SPOOFING"
@@ -91,10 +66,7 @@ def test_spoofing_detection():
 
 
 def test_replay_detection():
-    """Verify that all replay messages are detected."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     replay_count = (
         results["detected_attack"] == "REPLAY"
@@ -104,10 +76,7 @@ def test_replay_detection():
 
 
 def test_flooding_detection():
-    """Verify that all flooding messages are detected."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     flooding_count = (
         results["detected_attack"] == "FLOODING"
@@ -117,10 +86,7 @@ def test_flooding_detection():
 
 
 def test_unauthorized_detection():
-    """Verify that all unauthorized messages are detected."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     unauthorized_count = (
         results["detected_attack"] == "UNAUTHORIZED"
@@ -130,10 +96,7 @@ def test_unauthorized_detection():
 
 
 def test_total_anomalies_detected():
-    """Verify that all 20 anomalous messages are detected."""
-
-    detector = CANSecurityDetector()
-    results = detector.analyze()
+    results = get_results()
 
     anomalous_count = (
         results["detected_status"] == "ANOMALOUS"
@@ -143,9 +106,6 @@ def test_total_anomalies_detected():
 
 
 def test_total_message_count():
-    """Verify that the security dataset contains 60 messages."""
+    results = get_results()
 
-    detector = CANSecurityDetector()
-    results = detector.analyze()
-
-    assert len(results) == 60
+    assert len(results) == 272

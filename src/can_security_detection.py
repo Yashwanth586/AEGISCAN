@@ -1,16 +1,14 @@
-# AegisCAN Week 8 - CAN Security Detection
+
+# AEGISCAN Week 8 - CAN Security Detection
 #
-# Purpose:
-# Analyze the simulated CAN security dataset and classify
-# normal and anomalous CAN traffic.
-#
-# Detection scenarios:
+# Detects:
 # 1. Spoofing
 # 2. Replay
 # 3. Flooding
-# 4. Unauthorized CAN message
+# 4. Unauthorized CAN messages
 #
-# Simulation-only cybersecurity analysis.
+# Replay detection uses the rolling counter in byte index 4
+# of CAN ID 0x180.
 
 from pathlib import Path
 import pandas as pd
@@ -20,7 +18,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = PROJECT_ROOT / "data" / "security_dataset.csv"
 OUTPUT_FILE = PROJECT_ROOT / "data" / "security_detection_results.csv"
 
-
 AUTHORIZED_CAN_IDS = {
     "0x180": "battery_measurements",
     "0x200": "battery_status",
@@ -28,13 +25,14 @@ AUTHORIZED_CAN_IDS = {
     "0x400": "bms_health",
 }
 
-
 FREQUENCY_THRESHOLDS = {
     "0x180": 500.0,
     "0x200": 250.0,
     "0x300": 250.0,
     "0x400": 100.0,
 }
+
+REPLAY_COUNTER_TIMEOUT = 1.0
 
 
 class CANSecurityDetector:
@@ -44,94 +42,71 @@ class CANSecurityDetector:
         self.results = []
 
     def detect_unauthorized(self, row):
-        """Detect CAN IDs that are not authorized."""
-
-        return row["can_id"] not in AUTHORIZED_CAN_IDS
+        return str(row["can_id"]).lower() not in AUTHORIZED_CAN_IDS
 
     def detect_flooding(self, row):
-        """Detect excessive CAN message frequency."""
-
-        threshold = FREQUENCY_THRESHOLDS.get(
-            row["can_id"],
-            100.0
-        )
-
-        return row["frequency_hz"] > threshold
+        can_id = str(row["can_id"]).lower()
+        threshold = FREQUENCY_THRESHOLDS.get(can_id, 100.0)
+        return float(row["frequency_hz"]) > threshold
 
     def detect_spoofing(self, row):
-        """
-        Detect the simulated spoofed battery payload.
-        """
-
         return (
-            row["can_id"] == "0x180"
-            and row["data"] == "FF FF FF FF FF FF FF FF"
+            str(row["can_id"]).lower() == "0x180"
+            and str(row["data"]).strip().upper()
+            == "FF FF FF FF FF FF FF FF"
         )
 
     def find_replay_indices(self, dataframe):
         """
-        Detect replay sequences.
+        Detect repeated rolling-counter values in authorized 0x180 frames.
 
-        A replay is identified when the same authorized 0x180
-        payload appears repeatedly in a short sequence.
-
-        At least three consecutive repeated messages are required
-        before the sequence is classified as replay traffic.
+        A counter value repeated within the timeout is treated as a
+        possible replay. Invalid payloads, spoofed payloads, and
+        excessive-rate frames are excluded from this check.
         """
 
         replay_indices = set()
+        seen_counters = {}
 
-        for i in range(len(dataframe) - 2):
+        for index, row in dataframe.iterrows():
 
-            row1 = dataframe.iloc[i]
-            row2 = dataframe.iloc[i + 1]
-            row3 = dataframe.iloc[i + 2]
+            can_id = str(row["can_id"]).lower()
 
-            same_id = (
-                row1["can_id"] == "0x180"
-                and row2["can_id"] == "0x180"
-                and row3["can_id"] == "0x180"
-            )
+            if can_id != "0x180":
+                continue
 
-            same_data = (
-                row1["data"] == row2["data"]
-                and row2["data"] == row3["data"]
-            )
+            if self.detect_flooding(row) or self.detect_spoofing(row):
+                continue
 
-            close_timing = (
-                row2["timestamp"] - row1["timestamp"] <= 0.02
-                and row3["timestamp"] - row2["timestamp"] <= 0.02
-            )
+            try:
+                payload = bytes.fromhex(
+                    str(row["data"]).replace(" ", "")
+                )
+                timestamp = float(row["timestamp"])
+            except (ValueError, TypeError):
+                continue
 
-            if same_id and same_data and close_timing:
+            if len(payload) != 8:
+                continue
 
-                replay_indices.add(i)
-                replay_indices.add(i + 1)
-                replay_indices.add(i + 2)
+            # Byte index 4 contains the rolling counter.
+            counter = payload[4]
 
-                # Continue forward through the replay sequence.
-                j = i + 3
+            if counter in seen_counters:
+                previous_timestamp = seen_counters[counter]
 
-                while j < len(dataframe):
+                time_difference = timestamp - previous_timestamp
 
-                    previous = dataframe.iloc[j - 1]
-                    current = dataframe.iloc[j]
+                if 0 <= time_difference <= REPLAY_COUNTER_TIMEOUT:
+                    replay_indices.add(index)
 
-                    if (
-                        current["can_id"] == "0x180"
-                        and current["data"] == previous["data"]
-                        and current["timestamp"] -
-                        previous["timestamp"] <= 0.02
-                    ):
-                        replay_indices.add(j)
-                        j += 1
-                    else:
-                        break
+            # Update the latest observation of this counter.
+            seen_counters[counter] = timestamp
 
         return replay_indices
 
     def analyze(self):
-        """Analyze the complete security dataset."""
+        """Analyze the complete CAN security dataset."""
 
         if not DATA_FILE.exists():
             raise FileNotFoundError(
@@ -140,8 +115,22 @@ class CANSecurityDetector:
 
         dataframe = pd.read_csv(DATA_FILE)
 
-        replay_indices = self.find_replay_indices(dataframe)
+        required_columns = {
+            "timestamp",
+            "can_id",
+            "data",
+            "frequency_hz",
+            "label",
+        }
 
+        missing_columns = required_columns - set(dataframe.columns)
+
+        if missing_columns:
+            raise ValueError(
+                f"Dataset is missing required columns: {missing_columns}"
+            )
+
+        replay_indices = self.find_replay_indices(dataframe)
         self.results = []
 
         for index, row in dataframe.iterrows():
@@ -154,7 +143,6 @@ class CANSecurityDetector:
 
                 status = "ANOMALOUS"
                 attack = "UNAUTHORIZED"
-
                 reason = (
                     "CAN ID is not present in the authorized CAN ID list"
                 )
@@ -163,7 +151,6 @@ class CANSecurityDetector:
 
                 status = "ANOMALOUS"
                 attack = "FLOODING"
-
                 reason = (
                     "CAN message frequency exceeds the configured threshold"
                 )
@@ -172,7 +159,6 @@ class CANSecurityDetector:
 
                 status = "ANOMALOUS"
                 attack = "SPOOFING"
-
                 reason = (
                     "Authorized CAN ID contains the simulated spoofed payload"
                 )
@@ -181,25 +167,21 @@ class CANSecurityDetector:
 
                 status = "ANOMALOUS"
                 attack = "REPLAY"
-
                 reason = (
-                    "Repeated CAN message sequence detected within "
-                    "a suspicious interval"
+                    "Previously observed rolling-counter value repeated "
+                    "within the replay detection time window"
                 )
 
-            self.results.append(
-                {
-                    "timestamp": row["timestamp"],
-                    "can_id": row["can_id"],
-                    "original_label": row["label"],
-                    "detected_status": status,
-                    "detected_attack": attack,
-                    "detection_reason": reason,
-                }
-            )
+            self.results.append({
+                "timestamp": row["timestamp"],
+                "can_id": row["can_id"],
+                "original_label": row["label"],
+                "detected_status": status,
+                "detected_attack": attack,
+                "detection_reason": reason,
+            })
 
         results = pd.DataFrame(self.results)
-
         results.to_csv(OUTPUT_FILE, index=False)
 
         return results
@@ -207,7 +189,7 @@ class CANSecurityDetector:
     def print_summary(self, results):
         """Print the security detection summary."""
 
-        print("\nAegisCAN Week 8")
+        print("\nAEGISCAN Week 8")
         print("==============================")
         print("CAN Security Detection")
         print("==============================")
@@ -233,32 +215,23 @@ class CANSecurityDetector:
             "FLOODING",
             "UNAUTHORIZED",
         ]:
-
-            count = len(
-                results[results["detected_attack"] == attack]
-            )
+            count = (
+                results["detected_attack"] == attack
+            ).sum()
 
             print(f"{attack:15} : {count} detected")
 
 
 def main():
-
     detector = CANSecurityDetector()
-
     results = detector.analyze()
-
     detector.print_summary(results)
 
     print("\nFirst 15 detection results:")
     print("----------------------------")
+    print(results.head(15).to_string(index=False))
 
-    print(
-        results.head(15).to_string(index=False)
-    )
-
-    print(
-        "\nWeek 8 CAN security detection completed successfully."
-    )
+    print("\nWeek 8 CAN security detection completed successfully.")
 
 
 if __name__ == "__main__":

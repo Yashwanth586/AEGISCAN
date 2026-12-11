@@ -115,6 +115,19 @@ class FaultInjection:
     def inject_missing_can_message(self, missing_can_id="0x300"):
         """Remove a required CAN message and diagnose the missing frame."""
 
+        required_ids = {
+            "0x180",
+            "0x200",
+            "0x300",
+            "0x400",
+        }
+        normalized_can_id = str(missing_can_id).strip().lower()
+
+        if normalized_can_id not in required_ids:
+            raise ValueError(
+                f"Unsupported required CAN ID: {missing_can_id}"
+            )
+
         can_file = PROJECT_ROOT / "data" / "can_data.csv"
 
         if not can_file.exists():
@@ -124,57 +137,35 @@ class FaultInjection:
 
         df = pd.read_csv(can_file)
 
-        required_ids = {
-            "0x180",
-            "0x200",
-            "0x300",
-            "0x400",
-        }
+        normalized_ids = df["CAN_ID"].astype(str).str.strip().str.lower()
+        was_present = normalized_can_id in set(normalized_ids)
 
-        observed_ids = set(
-            df["CAN_ID"].astype(str)
-        )
-
-        if missing_can_id in observed_ids:
-            modified_df = df[
-                df["CAN_ID"].astype(str) != missing_can_id
-            ]
-        else:
-            modified_df = df.copy()
-
-        modified_ids = set(
-            modified_df["CAN_ID"].astype(str)
-        )
-
-        missing_ids = required_ids - modified_ids
-
-        if missing_ids:
+        if was_present:
+            modified_df = df[normalized_ids != normalized_can_id]
             diagnosis = (
-                f"Required CAN message {missing_can_id} is missing "
+                f"Required CAN message {normalized_can_id} was removed "
                 "from the simulated traffic."
             )
-
             root_cause = (
                 "The controlled fault injection removed the required "
-                f"CAN message with ID {missing_can_id}."
+                f"CAN message with ID {normalized_can_id}."
             )
-
             observed_fault = "MISSING_CAN_MESSAGE"
-
         else:
+            modified_df = df.copy()
             diagnosis = (
-                "No required CAN message is missing."
+                f"Required CAN message {normalized_can_id} was already "
+                "absent from the simulated traffic before injection."
             )
-
             root_cause = (
-                "No missing-message condition was injected."
+                "The source CAN traffic did not contain this message; "
+                "the fault injection removed no CAN frame."
             )
-
-            observed_fault = "NORMAL"
+            observed_fault = "PREEXISTING_MISSING_CAN_MESSAGE"
 
         return {
             "fault": "MISSING_CAN_MESSAGE",
-            "injected_can_id": missing_can_id,
+            "injected_can_id": normalized_can_id,
             "observed_fault": observed_fault,
             "diagnosis": diagnosis,
             "root_cause": root_cause,

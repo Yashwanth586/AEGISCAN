@@ -5,6 +5,8 @@ Automated validation of the five controlled fault scenarios
 required for Week 7.
 """
 
+import pytest
+
 from src.fault_injection import FaultInjection
 
 
@@ -41,6 +43,35 @@ def test_missing_can_message_injection():
 
     assert result["observed_fault"] == "MISSING_CAN_MESSAGE"
     assert result["injected_can_id"] == "0x300"
+    assert "was removed" in result["diagnosis"]
+
+
+def test_missing_can_message_rejects_unsupported_id():
+    injector = FaultInjection()
+
+    with pytest.raises(ValueError, match="Unsupported required CAN ID"):
+        injector.inject_missing_can_message("0x999")
+
+
+def test_missing_can_message_reports_preexisting_absence():
+    injector = FaultInjection()
+
+    result = injector.inject_missing_can_message("0x400")
+
+    assert result["observed_fault"] == "PREEXISTING_MISSING_CAN_MESSAGE"
+    assert result["injected_can_id"] == "0x400"
+    assert "already absent" in result["diagnosis"]
+    assert "removed no CAN frame" in result["root_cause"]
+
+
+def test_missing_can_message_normalizes_whitespace_and_hex_case():
+    injector = FaultInjection()
+
+    result = injector.inject_missing_can_message("  0X300  ")
+
+    assert result["observed_fault"] == "MISSING_CAN_MESSAGE"
+    assert result["injected_can_id"] == "0x300"
+    assert "was removed" in result["diagnosis"]
 
 
 def test_abnormal_can_frequency_injection():

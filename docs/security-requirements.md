@@ -1,8 +1,8 @@
-\# AegisCAN Week 8 - Security Requirements
+# AegisCAN Week 8 - Security Requirements
 
 
 
-\## 1. Overview
+## 1. Overview
 
 
 
@@ -18,11 +18,11 @@ The requirements are derived from the Week 8 threat model and attack surface ana
 
 
 
-\---
+---
 
 
 
-\## 2. Security Objectives
+## 2. Security Objectives
 
 
 
@@ -30,33 +30,33 @@ AegisCAN shall:
 
 
 
-1\. Identify unauthorized CAN messages.
+1. Identify unauthorized CAN messages.
 
-2\. Detect abnormal CAN message frequencies.
+2. Detect abnormal CAN message frequencies.
 
-3\. Detect simulated spoofed CAN payloads.
+3. Detect simulated spoofed CAN payloads.
 
-4\. Detect replayed CAN message sequences.
+4. Detect replayed CAN message sequences.
 
-5\. Classify CAN traffic as normal or anomalous.
+5. Classify CAN traffic as normal or anomalous.
 
-6\. Identify the type of detected attack.
+6. Identify the type of detected attack.
 
-7\. Provide a security reason for detected anomalies.
+7. Provide a security reason for detected anomalies.
 
-8\. Validate the security detection system using automated tests.
-
-
-
-\---
+8. Validate the security detection system using automated tests.
 
 
 
-\## 3. Functional Security Requirements
+---
 
 
 
-\### SR-01: CAN ID Authorization
+## 3. Functional Security Requirements
+
+
+
+### SR-01: CAN ID Authorization
 
 
 
@@ -86,11 +86,11 @@ Any CAN message using an ID outside this list shall be considered potentially un
 
 
 
-\---
+---
 
 
 
-\### SR-02: Unauthorized Message Detection
+### SR-02: Unauthorized Message Detection
 
 
 
@@ -122,11 +122,11 @@ UNAUTHORIZED
 
 
 
-\---
+---
 
 
 
-\### SR-03: Message Frequency Monitoring
+### SR-03: Message Frequency Monitoring
 
 
 
@@ -134,21 +134,25 @@ The system shall monitor the frequency of CAN messages.
 
 
 
-The configured frequency thresholds are:
+The configured maximum frequency thresholds are:
 
 
 
-| CAN ID | Function | Threshold |
-
+| CAN ID | Function | Maximum frequency threshold |
 |---|---|---:|
-
 | 0x180 | Battery measurements | 500 Hz |
-
 | 0x200 | Battery status | 250 Hz |
-
 | 0x300 | Thermal status | 250 Hz |
-
 | 0x400 | BMS health | 100 Hz |
+
+Normal configured message rates are:
+
+| CAN ID | Function | Normal configured rate |
+|---|---|---:|
+| 0x180 | Battery measurements | 100 Hz |
+| 0x200 | Battery status | 50 Hz |
+| 0x300 | Thermal status | 50 Hz |
+| 0x400 | BMS health | 10 Hz |
 
 
 
@@ -156,11 +160,11 @@ A message frequency above the configured threshold shall be considered anomalous
 
 
 
-\---
+---
 
 
 
-\### SR-04: Flooding Detection
+### SR-04: Flooding Detection
 
 
 
@@ -180,6 +184,10 @@ Flooding frequency: 1000 Hz
 
 ```
 
+Week 8 flooding detection uses the supplied `frequency_hz` field in each
+dataset record and compares it with the configured maximum frequency
+threshold. It does not calculate frequency directly from timestamps.
+
 
 
 When the configured frequency threshold is exceeded, the traffic shall be classified as:
@@ -194,11 +202,11 @@ FLOODING
 
 
 
-\---
+---
 
 
 
-\### SR-05: Spoofing Detection
+### SR-05: Spoofing Detection
 
 
 
@@ -232,29 +240,19 @@ SPOOFING
 
 
 
-\---
+---
 
 
 
-\### SR-06: Replay Detection
+### SR-06: Replay Detection
 
 
 
-The system shall identify repeated CAN message sequences that indicate simulated replay behaviour.
-
-
-
-The detection mechanism shall consider:
-
-
-
-\- Repeated CAN ID
-
-\- Repeated payload
-
-\- Message sequence
-
-\- Short message intervals
+For authorized CAN ID `0x180`, the detector shall flag a possible replay
+when the rolling-counter value in payload byte 4 repeats within the
+configured one-second window. Invalid-length payloads, spoofed payloads,
+and frames above the configured frequency threshold are excluded from
+replay checking.
 
 
 
@@ -270,15 +268,15 @@ REPLAY
 
 
 
-\---
+---
 
 
 
-\## 4. Traffic Classification Requirements
+## 4. Traffic Classification Requirements
 
 
 
-\### SR-07: Normal Traffic Classification
+### SR-07: Normal Traffic Classification
 
 
 
@@ -294,11 +292,11 @@ NORMAL
 
 
 
-\---
+---
 
 
 
-\### SR-08: Anomalous Traffic Classification
+### SR-08: Anomalous Traffic Classification
 
 
 
@@ -314,11 +312,11 @@ ANOMALOUS
 
 
 
-\---
+---
 
 
 
-\### SR-09: Attack Type Classification
+### SR-09: Attack Type Classification
 
 
 
@@ -344,15 +342,15 @@ UNAUTHORIZED
 
 
 
-\---
+---
 
 
 
-\## 5. Dataset Requirements
+## 5. Dataset Requirements
 
 
 
-\### SR-10: Security Dataset Generation
+### SR-10: Security Dataset Generation
 
 
 
@@ -360,19 +358,22 @@ The system shall generate a controlled security dataset containing both normal a
 
 
 
-The Week 8 dataset contains:
+The current Week 8 dataset contains:
 
 
 
 ```text
 
-Total messages: 60
+Total messages: 272
 
-Normal messages: 40
+Normal messages: 252
 
 Anomalous messages: 20
 
 ```
+
+Historical initial target: 60 total messages, comprising 40 normal and
+20 anomalous messages.
 
 
 
@@ -400,17 +401,17 @@ The dataset shall be stored at:
 
 ```text
 
-data/security\_dataset.csv
+data/security_dataset.csv
 
 ```
 
 
 
-\---
+---
 
 
 
-\### SR-11: Detection Results
+### SR-11: Detection Results
 
 
 
@@ -424,21 +425,21 @@ The results shall be stored at:
 
 ```text
 
-data/security\_detection\_results.csv
+data/security_detection_results.csv
 
 ```
 
 
 
-\---
+---
 
 
 
-\## 6. Detection Requirements
+## 6. Detection Requirements
 
 
 
-\### SR-12: Detection Result
+### SR-12: Detection Result
 
 
 
@@ -470,11 +471,11 @@ ANOMALOUS
 
 
 
-\---
+---
 
 
 
-\### SR-13: Attack Identification
+### SR-13: Attack Identification
 
 
 
@@ -512,11 +513,11 @@ NONE
 
 
 
-\---
+---
 
 
 
-\### SR-14: Detection Accuracy
+### SR-14: Detection Accuracy
 
 
 
@@ -530,7 +531,7 @@ Expected result:
 
 ```text
 
-Normal: 40
+Normal: 252
 
 Anomalous: 20
 
@@ -556,15 +557,15 @@ UNAUTHORIZED: 5
 
 
 
-\---
+---
 
 
 
-\## 7. Validation Requirements
+## 7. Validation Requirements
 
 
 
-\### SR-15: Automated Testing
+### SR-15: Automated Testing
 
 
 
@@ -576,33 +577,33 @@ The security test suite shall verify:
 
 
 
-\- Security dataset creation
+- Security dataset presence
 
-\- Detection result creation
+- Detection result creation
 
-\- Required result columns
+- Required result columns
 
-\- Normal traffic detection
+- Normal traffic detection
 
-\- Spoofing detection
+- Spoofing detection
 
-\- Replay detection
+- Replay detection
 
-\- Flooding detection
+- Flooding detection
 
-\- Unauthorized message detection
+- Unauthorized message detection
 
-\- Total anomaly detection
+- Total anomaly detection
 
-\- Total message count
-
-
-
-\---
+- Total message count
 
 
 
-\### SR-16: Test Execution
+---
+
+
+
+### SR-16: Test Execution
 
 
 
@@ -612,7 +613,7 @@ The Week 8 security tests shall be executable using:
 
 ```powershell
 
-python -m pytest -v tests/test\_can\_security.py
+python -m pytest -v tests/test_can_security.py
 
 ```
 
@@ -630,11 +631,11 @@ python -m pytest -v tests
 
 
 
-\---
+---
 
 
 
-\## 8. Traceability
+## 8. Traceability
 
 
 
@@ -676,11 +677,11 @@ python -m pytest -v tests
 
 
 
-\---
+---
 
 
 
-\## 9. Security Requirement Limitations
+## 9. Security Requirement Limitations
 
 
 
@@ -692,25 +693,25 @@ They do not yet define complete requirements for:
 
 
 
-\- Real CAN hardware
+- Real CAN hardware
 
-\- Hardware security modules
+- Hardware security modules
 
-\- Secure boot
+- Secure boot
 
-\- Cryptographic authentication
+- Cryptographic authentication
 
-\- CAN message encryption
+- CAN message encryption
 
-\- Automotive IDS deployment
+- Automotive IDS deployment
 
-\- Real-time ECU response
+- Real-time ECU response
 
-\- Vehicle gateway security
+- Vehicle gateway security
 
-\- Diagnostic security
+- Diagnostic security
 
-\- Wireless attack protection
+- Wireless attack protection
 
 
 
@@ -718,11 +719,11 @@ These requirements can be expanded during future AegisCAN development.
 
 
 
-\---
+---
 
 
 
-\## 10. Conclusion
+## 10. Conclusion
 
 
 
@@ -730,13 +731,13 @@ The Week 8 security requirements define the expected security behaviour of Aegis
 
 
 
-1\. Spoofing
+1. Spoofing
 
-2\. Replay
+2. Replay
 
-3\. Flooding
+3. Flooding
 
-4\. Unauthorized CAN messages
+4. Unauthorized CAN messages
 
 
 

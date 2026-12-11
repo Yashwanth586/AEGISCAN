@@ -1,0 +1,67 @@
+
+AEGISCAN WEEK 11 - SYSTEM INTEGRATION
+================================================
+Battery samples loaded : 5
+
+Cell Balancing
+--------------
+Cell voltage difference: 0.020 V
+Cells are balanced
+
+Contactor Status
+----------------
+Contactor: CLOSED
+
+Cell Balancing
+--------------
+Cell voltage difference: 0.020 V
+Cells are balanced
+
+Contactor Status
+----------------
+Contactor: CLOSED
+
+Cell Balancing
+--------------
+Cell voltage difference: 0.020 V
+Cells are balanced
+
+Contactor Status
+----------------
+Contactor: CLOSED
+
+Cell Balancing
+--------------
+Cell voltage difference: 0.020 V
+Cells are balanced
+
+Contactor Status
+----------------
+Contactor: CLOSED
+
+Cell Balancing
+--------------
+Cell voltage difference: 0.020 V
+Cells are balanced
+
+Contactor Status
+----------------
+Contactor: CLOSED
+CAN frames generated   : 105
+Decoded records        : 105
+Detection alerts       : 0
+Simulation duration    : 0.50 seconds
+
+CAN frequency distribution:
+can_id
+0x180    100.0
+0x200     50.0
+0x300     50.0
+0x400     10.0
+
+Output files:
+E:\AEGISCAN\AEGISCAN\data\week11_integrated_can.csv
+E:\AEGISCAN\AEGISCAN\data\week11_decoded_data.csv
+E:\AEGISCAN\AEGISCAN\data\week11_alerts.csv
+
+Integration result: No anomalies detected.

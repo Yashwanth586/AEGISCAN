@@ -1,0 +1,120 @@
+AEGISCAN - Final Project Structure
+==================================
+
+config/
+
+data/
+    battery_data.csv
+    bms_can_frames.csv
+    can_attack_data.csv
+    can_data.csv
+    can_frequency_analysis.csv
+    can_log.csv
+    decoded_can_data.csv
+    security_dataset.csv
+    security_detection_results.csv
+    week10_attack_distribution.png
+    week10_comparison_confusion_matrix.png
+    week10_detection_comparison.csv
+    week10_detection_comparison.png
+    week10_detection_comparison_details.csv
+    week10_engineered_features.csv
+    week10_frequency_comparison.png
+    week10_interarrival_comparison.png
+    week10_ml_confusion_matrix.png
+    week10_ml_results.csv
+    week10_statistical_summary.csv
+    week10_traffic_distribution.png
+    week11_alerts.csv
+    week11_decoded_data.csv
+    week11_integrated_can.csv
+    week9_detection_alerts.csv
+
+docs/
+    architecture.md
+    attack-surface.md
+    battery-fundamentals.md
+    bess-architecture.md
+    bess-fundamentals.md
+    bms-block-diagram.md
+    bms-fundamentals.md
+    can-fundamentals.md
+    can-logging-and-data-acquisition.md
+    can-message-map.md
+    fault-catalogue.md
+    fault-state-definitions.md
+    learning-goals.md
+    parameter-dictionary.md
+    problem-statement.md
+    project-charter.md
+    rca-worksheet.md
+    requirements-traceability-matrix.md
+    responsibility-matrix.md
+    security-requirements.md
+    test-plan.md
+    threat-model.md
+    week10-report.md
+    week11_bug_list.md
+    week11_qa_report.md
+    week12-final-architecture.md
+    week12-final-report.md
+    week12-final-security-test-report.md
+    week12-final-test-plan.md
+    week12-final-traceability-matrix.md
+    week9-security-test-results.md
+
+notebooks/
+
+outputs/
+    plots
+        battery_current.png
+        battery_soc.png
+        battery_temperature.png
+        battery_voltage.png
+
+src/
+    aegiscan_detection_engine.py
+    battery_charge_discharge.py
+    battery_configuration.py
+    battery_energy.py
+    battery_simulation.py
+    battery_sop.py
+    battery_visualization.py
+    bms_fault_simulation.py
+    bms_integration.py
+    bms_model.py
+    can_analysis.py
+    can_attack_detection.py
+    can_attack_simulation.py
+    can_bms_generator.py
+    can_decoder.py
+    can_frequency_analysis.py
+    can_logger.py
+    can_security_detection.py
+    can_security_simulation.py
+    can_simulation.py
+    can_timing_analysis.py
+    detection_rules.py
+    fault_injection.py
+    test_bms_integration.py
+    test_can_bms_generator.py
+    week10_detection_comparison.py
+    week10_feature_engineering.py
+    week10_ml_experiment.py
+    week10_statistical_analysis.py
+    week11_dashboard.py
+    week11_integration.py
+
+tests/
+    test_bms_model.py
+    test_can_security.py
+    test_can_validation.py
+    test_fault_injection.py
+    test_week11_integration.py
+    test_week9_detection_engine.py
+.gitignore
+README.md
+requirements.txt
+week11_test_results.txt
+week12_final_demo_results.txt
+week12_final_test_results.txt

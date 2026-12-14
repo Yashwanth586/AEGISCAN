@@ -20,29 +20,14 @@ python .\src\battery_simulation.py
 python .\src\bms_model.py
 ```
 
-## 3. Battery Graphs
-
-```powershell
-python .\src\battery_visualization.py
-Get-ChildItem .\data -Filter *.png
-```
-
-Open a generated graph:
-
-```powershell
-Invoke-Item ".\data\YOUR_GRAPH_FILENAME.png"
-```
-
-Replace the filename with an actual PNG filename.
-
-## 4. CAN Communication
+## 3. CAN Communication
 
 ```powershell
 python .\src\can_bms_generator.py
 python .\src\can_decoder.py
 ```
 
-## 5. Cybersecurity Demonstration
+## 4. Cybersecurity Demonstration
 
 ```powershell
 python .\src\can_security_simulation.py
@@ -50,7 +35,7 @@ python .\src\can_security_detection.py
 python .\src\aegiscan_detection_engine.py
 ```
 
-## 6. Full Pipeline Integration
+## 5. Full Pipeline Integration
 
 ```powershell
 python .\src\week11_integration.py
@@ -60,25 +45,17 @@ Pipeline:
 
 Battery Simulation → BMS → CAN Generation → CAN Decoding → Security Detection → CSV Outputs → Dashboard
 
-## 7. Launch Streamlit Dashboard
+## 6. Launch Streamlit Dashboard
 
 ```powershell
 python -m streamlit run .\src\week11_dashboard.py
 ```
 
-Dashboard URL:
+Dashboard URL: http://localhost:8501
 
-http://localhost:8501
+Keep the terminal running while presenting. Stop the dashboard with `Ctrl + C`.
 
-Keep the terminal running while presenting.
-
-Stop dashboard:
-
-```text
-Ctrl + C
-```
-
-## 8. Week 10 Analysis (Optional)
+## 7. Week 10 Analysis (Optional)
 
 ```powershell
 python .\src\week10_feature_engineering.py
@@ -87,101 +64,72 @@ python .\src\week10_ml_experiment.py
 python .\src\week10_detection_comparison.py
 ```
 
-## 9. Complete Graph Generation and Opening Commands
+## 8. Graphs
 
-Run these commands from the project root: `E:\\AEGISCAN\\AEGISCAN`.
+All graph-generation commands are grouped in this section. The PNG files are collected in the project-root `Photos` folder.
 
-### Battery visualization graphs
+### 8.1 Create the Photos folder
 
-Generate the battery graphs:
+Run from the project root:
+
+```powershell
+New-Item -ItemType Directory -Force -Path .\Photos
+```
+
+### 8.2 Generate battery graphs
 
 ```powershell
 python .\src\battery_visualization.py
 ```
 
-List generated PNG files to see the exact output filenames:
-
-```powershell
-Get-ChildItem .\data -Filter *.png
-```
-
-### CAN analysis graphs
-
-Generate CAN frequency analysis:
+### 8.3 Generate CAN graphs
 
 ```powershell
 python .\src\can_frequency_analysis.py
-```
-
-Generate CAN timing analysis:
-
-```powershell
 python .\src\can_timing_analysis.py
 ```
 
-### Week 10 statistical graphs
-
-Generate the statistical analysis graphs:
+### 8.4 Generate Week 10 statistical graphs
 
 ```powershell
 python .\src\week10_statistical_analysis.py
 ```
 
-Open the generated graphs:
-
-```powershell
-start .\data\week10_traffic_distribution.png
-start .\data\week10_frequency_comparison.png
-start .\data\week10_interarrival_comparison.png
-start .\data\week10_attack_distribution.png
-```
-
-### Week 10 machine-learning confusion matrix
-
-Generate the confusion matrix:
+### 8.5 Generate Week 10 machine-learning confusion matrix
 
 ```powershell
 python .\src\week10_ml_experiment.py
 ```
 
-Open it:
-
-```powershell
-start .\data\week10_ml_confusion_matrix.png
-```
-
-### Week 10 detection comparison graphs
-
-Generate the comparison graphs:
+### 8.6 Generate Week 10 detection comparison graphs
 
 ```powershell
 python .\src\week10_detection_comparison.py
 ```
 
-Open them:
+### 8.7 Copy generated PNG files into Photos
+
+The graph scripts may save their PNG files under `data`. Copy the generated PNG files into `Photos` after running the graph scripts:
 
 ```powershell
-start .\data\week10_detection_comparison.png
-start .\data\week10_comparison_confusion_matrix.png
+Copy-Item .\data\*.png .\Photos\ -Force
 ```
 
-### Week 11 dashboard graphs
-
-Launch the dashboard to view the integrated visualizations:
+Check which images are in the folder:
 
 ```powershell
-streamlit run .\src\week11_dashboard.py
+Get-ChildItem .\Photos -Filter *.png
 ```
 
-Dashboard URL: `http://localhost:8501`
+Open the Photos folder:
 
-Keep the terminal running while presenting. Stop the dashboard with `Ctrl + C`.
+```powershell
+explorer .\Photos
+```
 
-**Note:** The PNG paths above are the filenames supplied for the Week 10 graphs. If PowerShell reports that a file cannot be found, list the actual PNG files with `Get-ChildItem .\data -Filter *.png` and use the filename that exists. The battery and CAN graph output filenames are not specified here, so inspect the generated PNG list rather than assuming their names.
+**Note:** This copies PNGs found directly inside `data`; it does not delete the originals. If a graph script saves images to a different folder, copy those PNGs into `Photos` as well. The Streamlit dashboard displays its visualizations while running; this command does not export dashboard charts as PNG files.
 
----
-
-## 10. Final Software Verification
+## 9. Final Software Verification
 
 ```powershell
 python -m pytest -v tests
